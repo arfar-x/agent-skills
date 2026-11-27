@@ -193,8 +193,8 @@ def main() -> None:
             "process itself (Claude Desktop, `fastmcp` CLI tools) -- no "
             "network involved, no port. Use 'http' for a client that connects "
             "to an already-running server over the network instead -- e.g. "
-            "Dify's 'Add MCP Server (HTTP)', which needs a URL, not a "
-            "command. 'http' and 'streamable-http' are the same modern "
+            "a client that needs a URL, not a command. "
+            "'http' and 'streamable-http' are the same modern "
             "transport; 'sse' is the older one, for a client that only "
             "supports that."
         ),
@@ -205,7 +205,7 @@ def main() -> None:
         help=(
             "Bind host for --transport http/sse (ignored for stdio). "
             "127.0.0.1 (default) only accepts connections from this machine -- "
-            "use 0.0.0.0 so a container/host running Dify (or anything else "
+            "use 0.0.0.0 so a container/host (or anything else "
             "not on localhost) can reach it."
         ),
     )

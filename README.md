@@ -152,7 +152,7 @@ runtime/client actually speaks:
   Code, claude.ai) -> install the skill directly, per
   [Installation](#installation). Nothing below is relevant to you.
 - **Your client speaks MCP but can't read `SKILL.md`/Agent Skills
-  format** (Dify, Claude Desktop, or any other MCP client) -> point it
+  format** (Claude Desktop, or any other MCP client) -> point it
   at [`mcp-server/`](mcp-server) instead. It's a small server, embedded
   in this repo, that serves the exact same skills over MCP: every
   skill's instructions are still read live from its `SKILL.md` (via a

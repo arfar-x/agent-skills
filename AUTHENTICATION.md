@@ -573,7 +573,7 @@ one set of credentials in the client's own config. `--trust-request-credentials`
 and `MCP_AUTH_KEYCLOAK_REALM_URL` are meaningless here: there's no
 network request to attach a header to or authenticate.
 
-### 3. MCP over HTTP, single-tenant -- Dify or a similar single-user client
+### 3. MCP over HTTP, single-tenant -- a single-user client
 
 ```bash
 python3 server.py --transport http --host 0.0.0.0 --port 8321

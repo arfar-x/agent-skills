@@ -2,8 +2,8 @@
 
 An [MCP](https://modelcontextprotocol.io) server, embedded in this repo,
 that exposes every skill under [`../skills/`](../skills) to MCP clients
-that don't natively read the Agent Skills (`SKILL.md`) format -- Dify,
-Claude Desktop, or any other MCP client.
+that don't natively read the Agent Skills (`SKILL.md`) format -- Claude
+Desktop, or any other MCP client.
 
 `SKILL.md` stays the single source of truth for every skill's
 instructions. This server never reimplements or hardcodes a second copy
@@ -82,22 +82,21 @@ If your checkout lives somewhere the server can't infer on its own, set
 `AGENT_SKILLS_REPO_ROOT` to the repo's root (defaults to the parent of
 this directory).
 
-### Running over HTTP (Dify, or any client that connects to a URL)
+### Running over HTTP
 
 `stdio` only works when the client spawns this process itself, on the
-same machine. A client like self-hosted **Dify** connects to an
-already-running server over the network instead -- in Dify, that's
-**Tools -> MCP -> Add MCP Server (HTTP)**. Start the server with
+same machine. A client that connects to a URL talks to an
+already-running server over the network instead. Start the server with
 `--transport http`:
 
 ```bash
 python3 server.py --transport http --host 0.0.0.0 --port 8321
 ```
 
-Then give Dify the URL `http://<this-machine's-address>:8321/mcp`
+Then give the client the URL `http://<this-machine's-address>:8321/mcp`
 (`/mcp` is the default path for `http`/`streamable-http`; `--path` to
 change it). `--host 0.0.0.0` is what makes it reachable from outside
-this machine -- e.g. from Dify running in its own Docker container.
+this machine -- e.g. from a client running in its own Docker container.
 Leave `--host` at its default `127.0.0.1` if only local clients need
 it. `--include-internal`/env vars/every other flag work the same as
 under stdio.
@@ -220,7 +219,7 @@ output isn't needlessly harder to read.
 ### Running in a container
 
 `Dockerfile` (in this directory) builds an image that runs the server over
-HTTP for a client like self-hosted Dify or LibreChat that connects to a URL
+HTTP for a client like LibreChat that connects to a URL
 rather than spawning this process. **Build context must be the repo root**,
 not `mcp-server/` -- the image needs `../skills/` as a sibling directory,
 matching the `AGENT_SKILLS_REPO_ROOT` layout `server.py` expects:
@@ -271,7 +270,7 @@ The image binds `0.0.0.0:8321` with no authentication unless you configure
 one -- see "Multi-user credentials and inbound auth" below. Never publish
 this container's port to a public network regardless; put it on a
 private/internal network reachable only by the MCP client that needs it
-(Dify, LibreChat, ...) even once auth is configured -- that's defense in
+(LibreChat, ...) even once auth is configured -- that's defense in
 depth, not a substitute for network isolation.
 
 ## Tool naming and shape

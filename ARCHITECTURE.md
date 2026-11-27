@@ -60,7 +60,7 @@ flowchart TB
     end
 
     subgraph mcp["MCP client, no SKILL.md support"]
-        U2["User request"] --> R2["Dify / Claude Desktop / any MCP client"]
+        U2["User request"] --> R2["Claude Desktop / any MCP client"]
         R2 -->|"get_skill(name)"| MCPSRV["mcp-server (FastMCP)"]
         R2 -->|"&lt;toolset&gt;_&lt;action&gt;(args)"| MCPSRV
         MCPSRV -->|"reads live"| SKILLMD
@@ -208,7 +208,7 @@ skills/
 mcp-server/            MCP adapter -- not a skill or toolset, see below
 ```
 
-## Automating a workflow on top of this repo (e.g. Dify)
+## Automating a workflow on top of this repo
 
 A common shape: **product input -> doc generation -> human
 approve/revise -> push to Jira/Confluence -> notify a
@@ -230,8 +230,8 @@ what doesn't.
    that document lands (a file, a database row, directly into the next
    step).
 2. **Approve/revise is your workflow tool's job, not this repo's.**
-   Nothing here models a human-in-the-loop review step -- that's Dify
-   (or whichever workflow tool) pausing for input, not a skill.
+   Nothing here models a human-in-the-loop review step -- that's your
+   workflow tool pausing for input, not a skill.
 3. **Pushing to Jira and Confluence both work today** -- once your MCP
    client is pointed at [`mcp-server/`](mcp-server) (see its README), a
    workflow's "call a tool" step can call `jira_create_issue`,
