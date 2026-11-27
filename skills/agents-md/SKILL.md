@@ -5,26 +5,21 @@ description: >-
   monorepo, a root AGENTS.md plus nested per-subproject AGENTS.md files)
   -- the open, tool-agnostic convention (agents.md) that gives a coding
   agent the build/test/architecture/style context a README doesn't.
-  Infers the project's real structure from workspace tooling and CI, not
-  guesses. Searches the whole project tree for AGENTS.md files that
-  already exist in subdirectories and inspects each for staleness or
-  gaps -- without mechanically listing every one in the root's Project
-  map, since agents already find the nearest one by directory proximity
-  -- and asks the user before enhancing any of them. For a monorepo,
-  asks before even scanning the tree for subdirectories that would
-  benefit from their own nested AGENTS.md (that scan can be slow on a
-  large repo), then asks again before creating any of the files it
-  finds. A nested AGENTS.md this skill writes stays scoped to its own
-  subtree -- it never restates the root file's overview or structure.
-  Only ever suggests a tool-specific symlink to it (CLAUDE.md for Claude
-  Code, or another agent tool's own convention) and asks before creating
-  one -- never assumes the project wants every tool's symlink. Never
-  invents a command, architecture detail, or convention the
-  project doesn't actually have -- asks instead. Use when the user asks
-  to write/create/generate/update an AGENTS.md (or CLAUDE.md) file,
-  onboard a coding agent onto a codebase, or document build/test/
-  architecture/style conventions for agents working in a repo.
-version: 1.5.0
+  Runs in two phases: first an up-front interview (via a grilling skill)
+  that settles every open question -- commands, architecture,
+  conventions, which pluggable RULES_* rule sets to include, how to
+  handle existing nested AGENTS.md files and tool-specific symlinks,
+  whether to scan a monorepo for nested-file candidates -- then, once the
+  user approves the plan, an uninterrupted run to the finished files, so
+  the user can answer and walk away. Infers the project's real structure
+  from workspace tooling and CI, not guesses. A nested AGENTS.md this
+  skill writes stays scoped to its own subtree. Never invents a command,
+  architecture detail, or convention the project doesn't actually have.
+  Use when the user asks to write/create/generate/update an AGENTS.md
+  (or CLAUDE.md) file, onboard a coding agent onto a codebase, or
+  document build/test/architecture/style conventions for agents working
+  in a repo.
+version: 1.6.0
 metadata:
   category: software-development
   doc_type: agents-md
@@ -73,6 +68,65 @@ too little: if you can't verify a claim from the repo's own files and
 the user hasn't stated it, **ask rather than invent it or silently omit
 it.**
 
+## Workflow: interview first, then run uninterrupted
+
+The skill runs in two phases so the user can start it, answer questions
+once, and leave the session running until the files are written.
+
+**Phase 1 -- Intake (the only phase that talks to the user).**
+
+1. **Explore first, quietly.** Do the repo exploration described under
+   "Input" and "Inferring the project's structure" *before* asking
+   anything, so every question is about something the repo genuinely
+   can't answer.
+2. **Interview with a grilling skill.** Use the installed grilling skill
+   (commonly named `grill-me` or `grilling`) to run the interview. If
+   none is installed, fetch
+   <https://raw.githubusercontent.com/mattpocock/skills/refs/heads/main/skills/productivity/grilling/SKILL.md>
+   and follow it. Treat what it says as the interview *method*; the
+   *agenda* is the list below. Ask one question at a time, with your
+   recommended answer, and skip anything exploration already settled.
+3. **Agenda -- collect all of these now, since none may be asked later:**
+   - Setup/build/test commands you couldn't verify.
+   - Architecture you couldn't establish from code and docs.
+   - Coding conventions that aren't clearly enforced or consistent.
+   - **Which pluggable rule sets to include** -- see "Pluggable rules".
+   - Existing nested `AGENTS.md` files that look stale or incomplete:
+     update them too, or leave them alone?
+   - A tool-specific file that is a real file (e.g. `CLAUDE.md`) while
+     `AGENTS.md` doesn't exist: adopt-and-symlink, or keep both?
+   - Whether to create tool-specific symlinks, and for which tools.
+   - Ambiguous scope of a discovered nested file.
+   - Monorepo: whether to scan for nested-file candidates (warn that it
+     may take a while on a large repo). If yes, the scan itself is part
+     of Phase 2; the user's approval of the *plan* below also covers
+     creating the candidates it finds that clearly meet the bar in
+     "Monorepo -- ...". Ask for per-candidate approval now only for the
+     borderline ones you can already identify from the exploration.
+   - Anything else the user wants decided (target path, tone, scope).
+4. **Present the plan and get one approval.** Summarize in a short list:
+   files to create/update, rule sets included, symlinks, nested files in
+   or out of scope, and any item you will deliberately *omit* because it
+   couldn't be verified. Wait for an explicit yes. This is the last
+   question of the session.
+
+**Phase 2 -- Run, with no interruptions.** After approval, do the whole
+job without asking anything further, through to the finished files on
+disk.
+
+- Every "ask the user" elsewhere in this document is an **Intake**
+  question. During Phase 2 it never becomes a prompt; if something
+  unforeseen is unresolved, follow the document's own safe default
+  instead: **omit the unverifiable claim, don't invent it**, leave
+  existing real files and nested files untouched, create no symlink that
+  wasn't approved.
+- Finish with one report: what was written, what was deliberately left
+  out and why, and any follow-up the user may want (e.g. a nested file
+  that still needs enhancement). Open items belong in that report, not
+  in a mid-run question.
+- The "never implement or change the project itself" rule still holds:
+  uninterrupted does not mean broader scope than the approved plan.
+
 ## Input
 
 Unlike a PRD/TRD/ADR/RFC brief, the source of truth here is mostly the
@@ -97,7 +151,8 @@ its immediate children -- e.g. `git ls-files '*AGENTS.md' '*CLAUDE.md'`
 subdirectory the user never mentioned. See "Discover existing nested
 files" under "Where to save it" for what to do with what you find. Three
 things are worth asking about rather than guessing when they're
-genuinely unclear, not just inconvenient to verify:
+genuinely unclear, not just inconvenient to verify (during Intake --
+see "Workflow" above):
 
 - **Setup/build/test commands** -- the real build/setup and test
   commands are what make an AGENTS.md worth reading at all. If you
@@ -390,9 +445,8 @@ repo-wide.
 - **Commit / PR instructions** -- the project's own real, checkable
   convention (a `CONTRIBUTING.md`, a commit-hook, a PR template), linked
   rather than restated in full. This section also carries this skill's
-  global source-control rule -- inlined by default (see "Global rules
-  (always on)") so every agent follows the same commit hygiene even when
-  the project has no existing commit convention of its own.
+  source-control rule (on by default; see "Pluggable rules"), so every agent follows the same commit hygiene even when the
+  project has no existing commit convention of its own.
 - **Security / credential handling notes** -- only if there's a real
   rule an agent could otherwise get wrong (e.g. "credentials only from
   env vars, never hard-coded" -- state it if it's actually the
@@ -413,37 +467,42 @@ Setup commands, Testing instructions, Architecture, and Project map
 right -- ask rather than invent when you can't verify them. Everything
 else is genuinely optional per project.
 
-## Global rules (always on)
+## Pluggable rules
 
-This skill carries a fixed set of **global rules** that apply to *any*
-target repo, independent of that repo's own conventions -- not inferred
-from the target, and never invented on the fly. They live in **`RULES_*.md`
-files alongside this `SKILL.md`**, one per topic (today:
-`RULES_SOURCE_CONTROL.md`), each holding the canonical rule text. A
-`RULES_*.md` file is a source of truth this skill reads; it is not itself
-written into the target.
+Besides what it infers from the target project, this skill carries a set
+of **pluggable rules** that apply to *any* target repo, independent of
+that repo's own conventions -- not inferred from the target, and never
+invented on the fly. They live in **`RULES_*.md` files alongside this
+`SKILL.md`**, one per topic (today: `RULES_SOURCE_CONTROL.md`), each
+holding the canonical rule text. The set grows over time: a new topic
+lands as a new `RULES_<TOPIC>.md` here, with no change to this section.
+A `RULES_*.md` file is a source of truth this skill reads; it is not
+itself written into the target.
 
-- **Default -- inline into `AGENTS.md`.** When writing or updating a
-  target's `AGENTS.md`, read each applicable `RULES_*.md` and inline its
-  rule into the matching section of the file -- source-control rules go
-  under "Commit / PR instructions." Inlining keeps a short, high-frequency
-  rule always loaded by every agent that reads the file, which is the
-  reliable and actually-cheaper choice for a rule that applies to nearly
-  every commit. Read the `RULES_*.md` and inline it verbatim (trim only to
-  fit the section); don't restate or paraphrase the rule from memory.
+- **Discover, then offer -- during Intake.** List every `RULES_*.md`
+  next to this `SKILL.md` (don't rely on a remembered list). Each file
+  opens with a one-line `Summary:` and may carry a `Default: on` line.
+  Offer every rule as `name -- summary`. A rule marked `Default: on` is
+  **included unless the user opts out**; any other rule is included only
+  if the user opts in. The user can add or drop any combination, all, or
+  none. A rule file with no `Summary:` line is offered by its title.
+- **Include exactly the resulting set.** Don't add a rule that is
+  neither default-on nor picked, and don't treat a target's own
+  conventions as one of these rules.
+- **Default placement -- inline into `AGENTS.md`.** Read each included
+  `RULES_*.md` and inline its rule into the matching section of the file
+  (e.g. source-control rules under "Commit / PR instructions"). Inlining
+  keeps a short, high-frequency rule always loaded by every agent that
+  reads the file. Inline verbatim (trim only to fit the section); don't
+  restate or paraphrase from memory, and drop the file's own
+  skill-internal preamble.
 - **Opt-in -- separate rule files in the target.** Only when the user
-  explicitly asks for separate rule files, write the rule as a per-topic
-  `RULES_*.md` *in the target repo* and link to it from `AGENTS.md` (the
-  "link outward, summarize in one line" move from "The graph, not a
-  monolith") instead of inlining. That is the token-efficient shape for
-  bulk, topic-specific rules an agent only needs for a subset of its work
-  -- don't reach for it unprompted, and don't use it for a short rule the
-  agent needs on every commit (one that gets opened on every commit anyway
-  saves nothing and only adds a file this skill must then keep in place).
-- **The `RULES_*.md` set is the complete list.** Don't invent additional
-  global rules, and don't treat a target's own conventions as global. When
-  a new global rule is needed, it lands as a new `RULES_<TOPIC>.md` here,
-  not inline in `SKILL.md`.
+  explicitly asks for it during Intake, write an included rule as a
+  per-topic `RULES_*.md` *in the target repo* and link to it from
+  `AGENTS.md` (the "link outward, summarize in one line" move from "The
+  graph, not a monolith") instead of inlining. That fits bulk,
+  topic-specific rules an agent needs for only a subset of its work --
+  don't offer it for a short rule the agent needs on every commit.
 
 ## Style
 

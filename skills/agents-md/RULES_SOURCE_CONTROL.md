@@ -1,8 +1,11 @@
-# Global rule: source control
+# Pluggable rule: source control
+
+Summary: atomic, self-contained, forward-only commits; no references to things that don't exist yet.
+Default: on
 
 Canonical text for the source-control rule that the `agents-md` skill
-inlines into a target repo's `AGENTS.md` (under its "Commit / PR
-instructions" section). Global and always-on: it applies to any target
+can inline into a target repo's `AGENTS.md` (under its "Commit / PR
+instructions" section) unless the user opts out. It applies to any target
 repo regardless of that repo's own conventions. This file is a source of
 truth the skill reads -- it is not itself copied into the target.
 
