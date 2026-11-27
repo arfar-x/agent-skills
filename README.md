@@ -1,30 +1,41 @@
 # Agent skills
 
 A personal collection of AI-agent skills -- a portable developer/work
-toolset, not a single-purpose repo. It currently holds a couple of
-toolsets (`jira`, `confluence`, `glab`, each plus its own thin per-action
-wrapper skills), several standalone skills, one internal toolset
-(`telegram`, excluded from default installs), and one vendored skill
-(`strategic-compact`, imported from a third-party repo); it's meant to
-grow with unrelated toolsets (e.g. a company back-office toolset) and
-further standalone/vendored skills alike, each following its own
-pattern's convention -- see "Layout and convention", "Standalone
-skills", "Internal skills", and "Vendored skills" below for what those
-patterns are, and "Skills in this repo" at the end for the full,
-current list.
+toolset, not a single-purpose repo. Every skill is a standard
+`SKILL.md`-fronted directory (YAML frontmatter + a markdown body of
+instructions) following the open **Agent Skills** format, so the same
+shape works across Claude Code, claude.ai, Hermes, and any other runtime
+that reads `SKILL.md` files.
 
-Every skill here is a standard `SKILL.md`-fronted directory (YAML
-frontmatter + a markdown body of instructions), following the open
-**Agent Skills** format (see below) -- the same shape works across Claude
-Code, claude.ai, Hermes, and any other runtime that reads `SKILL.md`
-files.
+| 🧰 Toolsets | 📝 Standalone | 🔒 Internal | 📦 Vendored |
+|:---:|:---:|:---:|:---:|
+| **3** | **15** | **1** | **1** |
+| `jira` · `confluence` · `glab`, each with thin per-action wrappers | pure-instruction skills, nothing to install | `telegram` -- opt-in only, excluded from default installs | `strategic-compact`, imported from a third-party repo |
 
-New here, or building on top of this repo (e.g. wiring it into a
-workflow tool)? See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the
-purpose, the request-to-response flow (both the native `SKILL.md` path
-and the [MCP server](mcp-server) path), the core entities, and a worked
-example of automating a doc-generation-to-Jira pipeline on top of this
-repo.
+It's meant to grow with unrelated toolsets (e.g. a company back-office
+toolset) and further standalone/vendored skills alike, each following its
+own pattern's convention -- see [Layout and convention](#layout-and-convention),
+[Standalone skills](#standalone-skills), [Internal skills](#internal-skills),
+and [Vendored skills](#vendored-skills), and [Skills in this repo](#skills-in-this-repo)
+for the full, current list.
+
+> **New here, or building on top of this repo** (e.g. wiring it into a
+> workflow tool)? See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the
+> purpose, the request-to-response flow (both the native `SKILL.md` path
+> and the [MCP server](mcp-server) path), the core entities, and a worked
+> example of automating a doc-generation-to-Jira pipeline on top of this
+> repo.
+
+## Contents
+
+1. [Installation](#installation)
+2. [Skills directly, or via the MCP server?](#skills-directly-or-via-the-mcp-server)
+3. [Usage](#usage)
+4. [Agent Skills format](#agent-skills-format)
+5. [Layout and convention](#layout-and-convention)
+6. [Standalone skills](#standalone-skills) · [Internal skills](#internal-skills) · [Excluding a skill from the MCP server](#excluding-a-skill-from-the-mcp-server) · [Vendored skills](#vendored-skills)
+7. [Adding a toolset](#adding-a-toolset)
+8. [Skills in this repo](#skills-in-this-repo)
 
 ## Installation
 
@@ -34,28 +45,29 @@ repo into whichever agent's config directory it detects (Claude Code,
 Cursor, and others) -- no local clone or manual `pip install` step. It
 already recognizes this repo's `skills/` layout, so no special path
 argument is needed, and it's what already handles the Claude
-Code/Hermes-specific placement described in "Frontmatter compatibility"
-below -- you don't need to configure either by hand to use it.
+Code/Hermes-specific placement described in
+[Frontmatter compatibility](#frontmatter-compatibility) -- you don't need
+to configure either by hand to use it.
 
 ```bash
 # See every (non-internal) skill this repo exposes before installing anything:
 npx skills add arfar-x/agent-skills --list
 
 # Install one or more specific skills by name:
-npx skills add arfar-x/agent-skills --skill jira --skill jira-my-work
+npx skills add arfar-x/agent-skills --skill code-review --skill task2code
 
 # Install every non-internal skill in the repo:
 npx skills add arfar-x/agent-skills --all
 
 # Target a specific agent explicitly (autodetected otherwise):
-npx skills add arfar-x/agent-skills -a claude-code --skill jira
+npx skills add arfar-x/agent-skills -a claude-code --skill code-review
 ```
 
 This only fetches `SKILL.md` and its bundled files -- it does **not**
 set environment variables, so export each installed toolset's required
 env vars yourself -- see its own `README.md` (e.g.
 `skills/jira/README.md`) for the exact config table. Python dependencies
-are covered in the next section.
+are covered next.
 
 ### Python dependencies
 
@@ -78,26 +90,24 @@ make install-skill-deps
 It asks `npx skills ls --json` which skills are installed (globally and
 in the current directory's project), keeps those with a
 `requirements.txt`, and installs them all in one `pip install` run.
-Options:
 
-- `PYTHON=/path/to/venv/bin/python` -- the interpreter to install into;
-  use the one your agent runs the skills with. Defaults to `python3`. A
-  distro-managed `python3` usually refuses a system-wide install
-  ("externally-managed-environment"), so point this at a virtualenv.
-- `SKILLS_DIR="~/.claude/skills ~/.agents/skills"` -- scan these
-  directories instead of asking `npx skills` (e.g. skills you copied in
-  by hand, or no `npx` available).
-- `PIP_ARGS=--user` -- extra arguments for the install command.
-- `DRY_RUN=1` -- list what would be installed, install nothing.
+| Option | Effect |
+|---|---|
+| `PYTHON=/path/to/venv/bin/python` | The interpreter to install into; use the one your agent runs the skills with. Defaults to `python3`. A distro-managed `python3` usually refuses a system-wide install ("externally-managed-environment"), so point this at a virtualenv. |
+| `SKILLS_DIR="~/.claude/skills ~/.agents/skills"` | Scan these directories instead of asking `npx skills` (e.g. skills you copied in by hand, or no `npx` available). |
+| `PIP_ARGS=--user` | Extra arguments for the install command. |
+| `DRY_RUN=1` | List what would be installed, install nothing. |
 
 Re-run it after installing a new toolset or after `npx skills update`
 changes a `requirements.txt`. It's `scripts/install_skill_deps.py`
 underneath (stdlib only), which you can also run directly.
 
-**Installing an internal skill** (see "Internal skills" below --
-`telegram` is the current example): these are excluded from `--list` and
-`--all` by this repo's convention, but a named `--skill` target still
-installs it regardless of that filtering, so name it explicitly and set
+### Internal skills need an explicit opt-in
+
+Internal skills (see [Internal skills](#internal-skills) -- `telegram` is
+the current example) are excluded from `--list` and `--all` by this
+repo's convention, but a named `--skill` target still installs one
+regardless of that filtering, so name it explicitly and set
 `INSTALL_INTERNAL_SKILLS=1` for the install:
 
 ```bash
@@ -108,10 +118,10 @@ Read `skills/telegram/README.md`'s disclaimer before doing this -- an
 internal skill is internal because of what it grants, not because it's
 unfinished.
 
-**Keeping installed skills in sync:** `npx skills` copies files at
-install time; it does not auto-track upstream changes. Re-run
-`npx skills update` (or `npx skills update jira jira-my-work` for
-specific skills) after this repo changes.
+> **Keeping installed skills in sync:** `npx skills` copies files at
+> install time; it does not auto-track upstream changes. Re-run
+> `npx skills update` (or `npx skills update jira jira-my-work` for
+> specific skills) after this repo changes.
 
 ### Alternative: clone directly
 
@@ -124,14 +134,14 @@ git clone git@github.com:arfar-x/agent-skills.git
 Then either symlink/copy the skill directories your runtime expects
 (`.claude/skills/<name>/` for Claude Code, `skills.external_dirs` in
 Hermes' config, a zip upload for claude.ai), or use any skill directly
-from the checkout (see "Skills in this repo" below for the current
-names). A symlinked or `external_dirs`-registered
-skill reflects the latest commit the moment you `git pull`; a copied
-directory (`cp -r`, a claude.ai zip) needs to be manually redone after
-each pull. See "Frontmatter compatibility" below for why the exact same
-`SKILL.md` works across every runtime without a per-platform variant --
-per-skill `README.md`s stay runtime-agnostic on purpose, so this is the
-one place runtime setup specifics live.
+from the checkout (see [Skills in this repo](#skills-in-this-repo) for
+the current names). A symlinked or `external_dirs`-registered skill
+reflects the latest commit the moment you `git pull`; a copied directory
+(`cp -r`, a claude.ai zip) needs to be manually redone after each pull.
+See [Frontmatter compatibility](#frontmatter-compatibility) for why the
+exact same `SKILL.md` works across every runtime without a per-platform
+variant -- per-skill `README.md`s stay runtime-agnostic on purpose, so
+this is the one place runtime setup specifics live.
 
 ## Skills directly, or via the MCP server?
 
@@ -139,8 +149,8 @@ Two ways to consume what's in this repo -- pick based on what your
 runtime/client actually speaks:
 
 - **Your runtime already reads `SKILL.md` natively** (Hermes, Claude
-  Code, claude.ai) -> install the skill directly, per "Installation"
-  above. Nothing below is relevant to you.
+  Code, claude.ai) -> install the skill directly, per
+  [Installation](#installation). Nothing below is relevant to you.
 - **Your client speaks MCP but can't read `SKILL.md`/Agent Skills
   format** (Dify, Claude Desktop, or any other MCP client) -> point it
   at [`mcp-server/`](mcp-server) instead. It's a small server, embedded
@@ -201,7 +211,8 @@ The spec requires only `name`/`description`. This repo's `SKILL.md`s add
 extra frontmatter (`version`, `metadata.category`, `metadata.hermes.*`,
 `metadata.internal`, `metadata.mcp`, `required_environment_variables`)
 that isn't part of the open spec -- keys a spec-compliant runtime simply
-doesn't recognize and ignores, per "Frontmatter compatibility" below.
+doesn't recognize and ignores, per
+[Frontmatter compatibility](#frontmatter-compatibility).
 
 Runtime-specific docs, for context (not the spec itself, but the primary
 runtimes this repo is written to run under):
@@ -226,13 +237,13 @@ above rather than replacing it -- Hermes' own installer specifically
 reads that nested path to sort an installed skill into its category
 folder, so it stays even though the top-level key already covers every
 other client. `metadata.internal` and `metadata.mcp` are conventions this
-repo's own frontmatter follows (see "Internal skills" and "Excluding a
-skill from the MCP server" below), not part of the spec either. The same
-`SKILL.md` file works unmodified across every runtime
-above; Hermes specifically runs skill code in a sandboxed `terminal`
-tool that strips any env var not listed in that skill's
-`required_environment_variables` (see `AGENTS.md`'s "Conventions" for
-the exact mechanism), which is the one place a toolset's frontmatter
+repo's own frontmatter follows (see [Internal skills](#internal-skills)
+and [Excluding a skill from the MCP server](#excluding-a-skill-from-the-mcp-server)),
+not part of the spec either. The same `SKILL.md` file works unmodified
+across every runtime above; Hermes specifically runs skill code in a
+sandboxed `terminal` tool that strips any env var not listed in that
+skill's `required_environment_variables` (see `AGENTS.md`'s "Conventions"
+for the exact mechanism), which is the one place a toolset's frontmatter
 does real work beyond documentation.
 
 ## Layout and convention
@@ -252,17 +263,17 @@ skills/
 `jira`, `confluence`, and `glab` (GitLab) are the toolsets in the repo
 today; see each one's own `README.md` ([`jira`](skills/jira/README.md),
 [`confluence`](skills/confluence/README.md),
-[`glab`](skills/glab/README.md)) for its thin-skill catalog
-and the parent skill each one wraps. A future toolset (say,
-`backoffice`) lands the same way -- see "Adding a toolset" below.
+[`glab`](skills/glab/README.md)) for its thin-skill catalog and the
+parent skill each one wraps. A future toolset (say, `backoffice`) lands
+the same way -- see [Adding a toolset](#adding-a-toolset).
 
 Thin per-action wrapper skills are the norm for a toolset meant to be
 installed piecemeal, not a requirement every toolset must satisfy --
-`skills/telegram/` (see "Internal skills" below) is a toolset with none,
-deliberately: it's `metadata.internal: true`, so it isn't being exposed
-as a discoverable per-action command catalog in the first place, and
-multiplying a high-risk skill's installable surface across ten separate
-entry points would be its own risk to avoid.
+`skills/telegram/` (see [Internal skills](#internal-skills)) is a toolset
+with none, deliberately: it's `metadata.internal: true`, so it isn't
+being exposed as a discoverable per-action command catalog in the first
+place, and multiplying a high-risk skill's installable surface across ten
+separate entry points would be its own risk to avoid.
 
 A thin skill normally maps 1:1 to a single CLI subcommand. The one
 documented exception is an **orchestrator skill** (e.g. `jira-board`,
@@ -286,12 +297,12 @@ skill** is a single `SKILL.md` file with no sibling directory to shell
 out to -- no `lib/`, `tools/`, `scripts/`, `tests/`, `requirements.txt`,
 or `README.md` of its own. It's pure instructions: markdown the agent
 reads and follows, with no Python, no CLI, and no external API call
-behind it. See "Skills in this repo" below for the current list, each
-with a one-line description, and each one's own `SKILL.md` for the full
-reference.
+behind it. See [Skills in this repo](#skills-in-this-repo) for the
+current list, each with a one-line description, and each one's own
+`SKILL.md` for the full reference.
 
-Standalone skills need none of "Installation"'s Python/env-var steps --
-installing the skill is the whole setup.
+Standalone skills need none of [Installation](#installation)'s
+Python/env-var steps -- installing the skill is the whole setup.
 
 ## Internal skills
 
@@ -336,6 +347,13 @@ no such override -- it's a standing statement in the skill's own
 frontmatter that it isn't meant for MCP, not a risk gate an installer can
 choose to lift -- and it has no effect on `npx skills` at all.
 
+| | `metadata.internal: true` | `metadata.mcp: false` |
+|---|---|---|
+| Hidden from `npx skills` `--list`/`--all` | yes | no |
+| Exposed by `mcp-server` | no, unless `--include-internal` / `INSTALL_INTERNAL_SKILLS=1` | never |
+| Override available | yes | none |
+| Installs and lists normally elsewhere (Hermes, Claude Code, claude.ai) | only with the opt-in | yes |
+
 ## Vendored skills
 
 A **vendored skill** is a `skills/<name>/` directory imported from a
@@ -351,8 +369,10 @@ without requiring a `.gitmodules` entry or a second `git clone` step for
 anyone using this repo (every other skill here is a plain checked-out
 file, and a vendored one stays that way too).
 
-**Why not a plain `git subtree add --prefix=X <repo> <ref>`:** that
-pulls in the *entire* source repo's tree at `X`, and ECC is a large
+<details>
+<summary><b>Why not a plain <code>git subtree add --prefix=X &lt;repo&gt; &lt;ref&gt;</code>?</b></summary>
+
+That pulls in the *entire* source repo's tree at `X`, and ECC is a large
 monorepo with many unrelated skills, scripts, and tooling -- ballooning
 `X` with everything else in ECC just to get one skill's two files isn't
 acceptable. `git subtree split` (the usual tool for narrowing to one
@@ -361,6 +381,8 @@ subcommand checks the prefix against the *current working tree*, so it
 can only split a path that's already part of *this* repo's own history --
 it can't reach into a foreign ref's arbitrary subdirectory that was
 never checked out here.
+
+</details>
 
 ### Managing vendored skills with `make`
 
@@ -412,46 +434,48 @@ so an upstream change only lands here when someone actually runs
 `make skill-vendored-update` again.
 
 Two things these targets deliberately leave to a human: they never touch
-README.md's "Skills in this repo" table or this section (both print a
-reminder afterward), and they never push -- like everything else in this
-repo, that's a separate, explicit step.
+this README's [Skills in this repo](#skills-in-this-repo) table or this
+section (both print a reminder afterward), and they never push -- like
+everything else in this repo, that's a separate, explicit step.
 
-Note: the vendored `SKILL.md` documents a `suggest-compact.js` hook
-script and a Claude Code settings.json wiring for it, but that script
-isn't part of `.agents/skills/strategic-compact/` upstream (it lives
-elsewhere in ECC, unvendored) -- the skill's own instructions are
-complete and usable as-is, but that optional hook automation isn't
-included.
+> **Note:** the vendored `SKILL.md` documents a `suggest-compact.js` hook
+> script and a Claude Code settings.json wiring for it, but that script
+> isn't part of `.agents/skills/strategic-compact/` upstream (it lives
+> elsewhere in ECC, unvendored) -- the skill's own instructions are
+> complete and usable as-is, but that optional hook automation isn't
+> included.
 
 ## Adding a toolset
 
 To add an unrelated toolset (e.g. a company back-office skill-set),
 follow the same pattern the Jira toolset already uses:
 
-1. `skills/<toolset>/` -- the shared implementation: a `lib/` (client,
+1. **`skills/<toolset>/`** -- the shared implementation: a `lib/` (client,
    auth/config from env vars), `tools/` (one module per action), a
    `scripts/<toolset>_tool.py` CLI dispatcher, a `tests/` suite, its own
    `requirements.txt` (repeated as a PEP 723 `# /// script` block at the
-   top of every `scripts/*.py` entry point -- see "Python dependencies"
-   above; `scripts/tests/` checks the two stay identical), and a
-   `README.md` documenting its config, env
-   vars, and (per "Layout and convention" above) its own thin-skill
-   catalog. This directory's own `SKILL.md` can work standalone as a
-   single do-everything skill.
-2. `skills/<toolset>-<action>/` -- one thin `SKILL.md`-only directory
-   per action/tool (optional -- see "Layout and convention" above for
-   when a toolset should skip this), each shelling out to
+   top of every `scripts/*.py` entry point -- see
+   [Python dependencies](#python-dependencies); `scripts/tests/` checks
+   the two stay identical), and a `README.md` documenting its config, env
+   vars, and (per [Layout and convention](#layout-and-convention)) its own
+   thin-skill catalog. This directory's own `SKILL.md` can work standalone
+   as a single do-everything skill.
+2. **`skills/<toolset>-<action>/`** -- one thin `SKILL.md`-only directory
+   per action/tool (optional -- see
+   [Layout and convention](#layout-and-convention) for when a toolset
+   should skip this), each shelling out to
    `uv run ../<toolset>/scripts/<toolset>_tool.py <action> [flags]`.
-3. List every env var the toolset's code actually reads in each skill's
-   `required_environment_variables` frontmatter (Hermes-only, but
-   harmless elsewhere -- see "Frontmatter compatibility" above).
-4. Follow the repo-wide conventions in `AGENTS.md` regardless of
-   toolset -- credentials only from env vars, no hardcoded local paths,
+3. **Env vars** -- list every env var the toolset's code actually reads in
+   each skill's `required_environment_variables` frontmatter (Hermes-only,
+   but harmless elsewhere -- see
+   [Frontmatter compatibility](#frontmatter-compatibility)).
+4. **Repo-wide conventions** -- follow those in `AGENTS.md` regardless of
+   toolset: credentials only from env vars, no hardcoded local paths,
    write/mutating actions confirmation-gated in code (not just
    prompted).
-5. Add one row to "Skills in this repo" below for the toolset itself
-   (not each thin skill -- those belong in the toolset's own `README.md`,
-   per "Layout and convention" above).
+5. **Catalog row** -- add one row to [Skills in this repo](#skills-in-this-repo)
+   for the toolset itself (not each thin skill -- those belong in the
+   toolset's own `README.md`, per [Layout and convention](#layout-and-convention)).
 
 No registration step is needed beyond adding the files -- Hermes
 discovers new skills the next time it scans `external_dirs`, and Claude
@@ -464,25 +488,47 @@ Primary, installable-by-name skills only -- each toolset's own thin
 per-action wrappers are cataloged in that toolset's own `README.md`
 instead (linked below), not repeated here.
 
+### Toolsets
+
 | Skill | Type | Description |
 |---|---|---|
 | [`jira`](skills/jira) | Toolset (Read + Write) | Do-everything Jira assistant -- see [`skills/jira/README.md`](skills/jira/README.md) for its full thin-skill catalog |
 | [`confluence`](skills/confluence) | Toolset (Read + Write) | Do-everything Confluence assistant (Cloud + Server/Data Center) -- see [`skills/confluence/README.md`](skills/confluence/README.md) for its thin-skill catalog |
 | [`glab`](skills/glab) | Toolset (Read + Write) | Do-everything GitLab assistant (self-hosted or gitlab.com, personal access token) -- repository files, merge requests, diffs, discussions, and gated general/inline MR comments (post, edit, delete); also what [`code-review`](skills/code-review) uses to review a remote MR -- see [`skills/glab/README.md`](skills/glab/README.md) for its thin-skill catalog |
-| [`mood`](skills/mood) | Standalone | Switches the agent's tone/style (`neutral`/`alpha`/`angry`/`sarcastic`/`flatterer`/`too-kind`) for the rest of the conversation |
-| [`prd`](skills/prd) | Standalone | Drafts a PRD from a feature brief and maintains `CURRENT_STATE.md`, a PRD-implementation-status navigation map |
-| [`trd`](skills/trd) | Standalone | Turns a PRD or feature brief into a Technical Requirements/Design Document under `docs/TRDs/` |
-| [`adr`](skills/adr) | Standalone | Records a design/architecture decision, its context, alternatives, and consequences under `docs/ADRs/` |
-| [`rfc`](skills/rfc) | Standalone | Turns a proposed technical/architecture change into an RFC -- problem, design, risks, migration plan -- under `docs/RFCs/`, for team review |
-| [`agents-md`](skills/agents-md) | Standalone | Writes/updates a token-conscious `AGENTS.md` (root + nested per-subproject files for a monorepo) that links to existing docs instead of duplicating them |
-| [`code-review`](skills/code-review) | Standalone | Reviews a git diff -- or a remote GitLab merge request, via `glab` -- for correctness bugs and code-quality issues across eight independent angles, verifies each candidate once, and reports a capped, severity-ranked list of findings; posts them back to the MR as inline comments only when asked |
-| [`task2code`](skills/task2code) | Standalone | Turns a Jira ticket into a reviewed pull request -- plan, scaffold, implement, tests, local quality gate, commit, PR -- following the project's own `AGENTS.md` and git conventions, confirming with the user at every irreversible step |
-| [`learn-fast`](skills/learn-fast) | Standalone | Explains a topic as a compressed mental model -- highest-leverage concepts first, mechanism and causal structure explicit, anchored to what the user already knows, depth expanded one branch at a time |
-| [`context-sanitizer`](skills/context-sanitizer) | Standalone | Strips conversation, decision-narrative, roadmap, and other session context from code comments and implementation docs so they describe only the current software -- scoped by the user, classified KEEP/REWRITE/REMOVE/REVIEW, applied only after approval |
-| [`spec-baseline`](skills/spec-baseline) | Standalone | Reverse-engineers an existing codebase into a GitHub Spec Kit baseline -- constitution plus per-capability `spec.md`/`plan.md`/`data-model.md`/contracts, with known defects and gaps beside each spec -- precise enough to reimplement it identically, then installs a spec-driven workflow for future changes, referenced from `AGENTS.md` |
-| [`spec-verify`](skills/spec-verify) | Standalone | Verifies Spec Kit specs against the code in order of cost -- static checks and existing tests automatically, then (with approval) runtime contract checks, an adversarial audit, and a sampled reimplementation trial -- and reports per-capability verdicts plus only the decisions a human must make |
-| [`product-spec`](skills/product-spec) | Standalone | Turns a feature idea into a product-level specification in GitHub Spec Kit's `spec.md` shape -- current and intended behavior, prioritized user stories with Given/When/Then, `FR-`/`SC-` ids, scope, dependencies, questions for engineering -- ready for developers to take straight into Spec Kit's plan step |
-| [`spec-clarify`](skills/spec-clarify) | Standalone | Resolves a product spec's open points with at most five targeted questions per round, each with a recommended answer, written back in Spec Kit's `## Clarifications` convention; routes questions only engineering can answer to a named person or role |
-| [`spec-readiness`](skills/spec-readiness) | Standalone | Checks a product spec against Spec Kit's requirements-quality checklist plus product checks and returns a Ready / Not ready verdict with each failing item and its fix -- reports only, changes nothing |
 | [`telegram`](skills/telegram) | Toolset, **internal** | Reads/sends personal Telegram messages via Telethon -- see [`skills/telegram/README.md`](skills/telegram/README.md) for its disclaimer and security model before installing |
-| [`strategic-compact`](skills/strategic-compact) | **Vendored**, from [affaan-m/ECC](https://github.com/affaan-m/ECC) | Suggests manual `/compact` at logical task-phase boundaries instead of relying on arbitrary auto-compaction -- see "Vendored skills" below for provenance and how it's kept in sync |
+
+### Standalone: documents and specs
+
+| Skill | Description |
+|---|---|
+| [`prd`](skills/prd) | Drafts a PRD from a feature brief and maintains `CURRENT_STATE.md`, a PRD-implementation-status navigation map |
+| [`trd`](skills/trd) | Turns a PRD or feature brief into a Technical Requirements/Design Document under `docs/TRDs/` |
+| [`adr`](skills/adr) | Records a design/architecture decision, its context, alternatives, and consequences under `docs/ADRs/` |
+| [`rfc`](skills/rfc) | Turns a proposed technical/architecture change into an RFC -- problem, design, risks, migration plan -- under `docs/RFCs/`, for team review |
+| [`agents-md`](skills/agents-md) | Writes/updates a token-conscious `AGENTS.md` (root + nested per-subproject files for a monorepo) that links to existing docs instead of duplicating them |
+| [`product-spec`](skills/product-spec) | Turns a feature idea into a product-level specification in GitHub Spec Kit's `spec.md` shape -- current and intended behavior, prioritized user stories with Given/When/Then, `FR-`/`SC-` ids, scope, dependencies, questions for engineering -- ready for developers to take straight into Spec Kit's plan step |
+| [`spec-clarify`](skills/spec-clarify) | Resolves a product spec's open points with at most five targeted questions per round, each with a recommended answer, written back in Spec Kit's `## Clarifications` convention; routes questions only engineering can answer to a named person or role |
+| [`spec-readiness`](skills/spec-readiness) | Checks a product spec against Spec Kit's requirements-quality checklist plus product checks and returns a Ready / Not ready verdict with each failing item and its fix -- reports only, changes nothing |
+| [`spec-baseline`](skills/spec-baseline) | Reverse-engineers an existing codebase into a GitHub Spec Kit baseline -- constitution plus per-capability `spec.md`/`plan.md`/`data-model.md`/contracts, with known defects and gaps beside each spec -- precise enough to reimplement it identically, then installs a spec-driven workflow for future changes, referenced from `AGENTS.md` |
+| [`spec-verify`](skills/spec-verify) | Verifies Spec Kit specs against the code in order of cost -- static checks and existing tests automatically, then (with approval) runtime contract checks, an adversarial audit, and a sampled reimplementation trial -- and reports per-capability verdicts plus only the decisions a human must make |
+
+### Standalone: code and workflow
+
+| Skill | Description |
+|---|---|
+| [`code-review`](skills/code-review) | Reviews a git diff -- or a remote GitLab merge request, via `glab` -- for correctness bugs and code-quality issues across eight independent angles, verifies each candidate once, and reports a capped, severity-ranked list of findings; posts them back to the MR as inline comments only when asked |
+| [`task2code`](skills/task2code) | Turns a Jira ticket into a reviewed pull request -- plan, scaffold, implement, tests, local quality gate, commit, PR -- following the project's own `AGENTS.md` and git conventions, confirming with the user at every irreversible step |
+| [`context-sanitizer`](skills/context-sanitizer) | Strips conversation, decision-narrative, roadmap, and other session context from code comments and implementation docs so they describe only the current software -- scoped by the user, classified KEEP/REWRITE/REMOVE/REVIEW, applied only after approval |
+
+### Standalone: learning and tone
+
+| Skill | Description |
+|---|---|
+| [`learn-fast`](skills/learn-fast) | Explains a topic as a compressed mental model -- highest-leverage concepts first, mechanism and causal structure explicit, anchored to what the user already knows, depth expanded one branch at a time |
+| [`mood`](skills/mood) | Switches the agent's tone/style (`neutral`/`alpha`/`angry`/`sarcastic`/`flatterer`/`too-kind`) for the rest of the conversation |
+
+### Vendored
+
+| Skill | Source | Description |
+|---|---|---|
+| [`strategic-compact`](skills/strategic-compact) | [affaan-m/ECC](https://github.com/affaan-m/ECC) | Suggests manual `/compact` at logical task-phase boundaries instead of relying on arbitrary auto-compaction -- see [Vendored skills](#vendored-skills) for provenance and how it's kept in sync |
